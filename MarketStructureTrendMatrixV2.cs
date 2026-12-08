@@ -36,7 +36,22 @@ public partial class MarketStructureTrendMatrix : Indicator
     [Parameter("Show Targets and Percentages", DefaultValue = false)]
     public bool ShowTargets { get; set; }
 
-    private const string ActiveTargetLineName = "MS_TM_ACTIVE_TARGET";
+    private readonly string _instanceId =
+        Guid.NewGuid().ToString("N");
+
+    private readonly HashSet<string> _ownedChartObjectNames =
+        new HashSet<string>();
+
+    private StackPanel _biasPanel;
+
+    private string GetObjectName(string name)
+    {
+        string objectName = "MS_TM_" + _instanceId + "_" + name;
+
+        _ownedChartObjectNames.Add(objectName);
+
+        return objectName;
+    }
 
     private readonly List<string> _targetHistoryObjectNames =
         new List<string>();
@@ -118,9 +133,6 @@ public partial class MarketStructureTrendMatrix : Indicator
         _targetHitBars = CreateDataSeries();
         _targetHitPriceHistory = CreateDataSeries();
         _targetPercentageHistory = CreateDataSeries();
-
-        for (int i = 0; i < Bars.Count; i++)
-            Chart.RemoveObject("MS_TM_ATR_STOP_FILL_" + i);
 
         _monthlyBars = MarketData.GetBars(TimeFrame.Monthly, SymbolName);
         _weeklyBars = MarketData.GetBars(TimeFrame.Weekly, SymbolName);
@@ -377,7 +389,7 @@ public partial class MarketStructureTrendMatrix : Indicator
 
     private void DrawAtrTrailingStop(int index)
     {
-        string lineName = "MS_TM_ATR_STOP_LINE_" + index;
+        string lineName = GetObjectName("ATR_STOP_LINE_" + index);
 
         if (!ShowStop)
         {
@@ -514,7 +526,7 @@ public partial class MarketStructureTrendMatrix : Indicator
 
         if (!ShowTargets)
         {
-            Chart.RemoveObject(ActiveTargetLineName);
+            Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
             ClearTargetHistory();
 
             _activeTargetHistory[index] = double.NaN;
@@ -533,7 +545,7 @@ public partial class MarketStructureTrendMatrix : Indicator
         // A new CHoCH starts a new target sequence.
         if (newTrend)
         {
-            Chart.RemoveObject(ActiveTargetLineName);
+            Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
 
             if (!ShowHistory)
                 ClearTargetHistory();
@@ -568,7 +580,7 @@ public partial class MarketStructureTrendMatrix : Indicator
             _targetEntryPriceHistory[index] = _activeEntryPrice;
             _targetTrendStartHistory[index] = _activeTrendStartIndex;
 
-            Chart.RemoveObject(ActiveTargetLineName);
+            Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
             return;
         }
 
@@ -591,7 +603,7 @@ public partial class MarketStructureTrendMatrix : Indicator
                     hitTarget);
 
             // Convert the active target into a historical target.
-            Chart.RemoveObject(ActiveTargetLineName);
+            Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
 
             DrawHistoricalTarget(
                 index,
@@ -623,7 +635,7 @@ public partial class MarketStructureTrendMatrix : Indicator
 
     private void DrawActiveTarget(int index)
     {
-        Chart.RemoveObject(ActiveTargetLineName);
+        Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
 
         if (double.IsNaN(_activeTarget) ||
             _activeTrendStartIndex < 0)
@@ -639,7 +651,7 @@ public partial class MarketStructureTrendMatrix : Indicator
             targetColor = Color.FromArgb(153, targetColor);
 
         Chart.DrawTrendLine(
-            ActiveTargetLineName,
+            GetObjectName("ACTIVE_TARGET"),
             _activeTrendStartIndex,
             _activeTarget,
             index + 10,
@@ -655,8 +667,8 @@ public partial class MarketStructureTrendMatrix : Indicator
         double percentage,
         bool bullish)
     {
-        string lineName = "MS_TM_TARGET_HISTORY_LINE_" + index;
-        string labelName = "MS_TM_TARGET_HISTORY_LABEL_" + index;
+        string lineName = GetObjectName("TARGET_HISTORY_LINE_" + index);
+        string labelName = GetObjectName("TARGET_HISTORY_LABEL_" + index);
 
         Color targetColor = bullish ? _bullColor : _bearColor;
 
@@ -705,8 +717,8 @@ public partial class MarketStructureTrendMatrix : Indicator
         Color colour = bullish ? _bullColor : _bearColor;
 
         string direction = bullish ? "Bullish" : "Bearish";
-        string lineName = "MS_TM_CHOCH_LINE_" + index;
-        string textName = "MS_TM_CHOCH_TEXT_" + index;
+        string lineName = GetObjectName("CHOCH_LINE_" + index);
+        string textName = GetObjectName("CHOCH_TEXT_" + index);
 
         // Draw the broken market-structure level.
         Chart.DrawTrendLine(
@@ -732,7 +744,7 @@ public partial class MarketStructureTrendMatrix : Indicator
 
     private void CreateBiasPanel()
     {
-        var panel = new StackPanel
+        _biasPanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -740,11 +752,11 @@ public partial class MarketStructureTrendMatrix : Indicator
             Margin = 10
         };
 
-        panel.AddChild(CreateBiasRow("Monthly Bias:", out _monthlyBiasValue));
-        panel.AddChild(CreateBiasRow("Weekly Bias:", out _weeklyBiasValue));
-        panel.AddChild(CreateBiasRow("Daily Bias:", out _dailyBiasValue));
+        _biasPanel.AddChild(CreateBiasRow("Monthly Bias:", out _monthlyBiasValue));
+        _biasPanel.AddChild(CreateBiasRow("Weekly Bias:", out _weeklyBiasValue));
+        _biasPanel.AddChild(CreateBiasRow("Daily Bias:", out _dailyBiasValue));
 
-        Chart.AddControl(panel);
+        Chart.AddControl(_biasPanel);
     }
 
     private StackPanel CreateBiasRow(string label, out TextBlock value)
@@ -809,6 +821,23 @@ public partial class MarketStructureTrendMatrix : Indicator
     {
         _dailyBias.ProcessClosedBars();
         UpdateBiasPanel();
+    }
+
+    protected override void OnDestroy()
+    {
+        _monthlyBars.BarOpened -= MonthlyBarOpened;
+        _weeklyBars.BarOpened -= WeeklyBarOpened;
+        _dailyBars.BarOpened -= DailyBarOpened;
+
+        if (_biasPanel != null)
+            Chart.RemoveControl(_biasPanel);
+
+        foreach (string objectName in _ownedChartObjectNames)
+            Chart.RemoveObject(objectName);
+
+        _ownedChartObjectNames.Clear();
+
+        base.OnDestroy();
     }
 
     private sealed class MarketStructureBias
