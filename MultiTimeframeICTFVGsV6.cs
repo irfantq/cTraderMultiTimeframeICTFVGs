@@ -122,6 +122,10 @@ public partial class MultiTimeframeICTFVGs : Indicator
     private readonly Queue<Fvg> _pendingFvgDrawings =
         new Queue<Fvg>();
 
+    // Contains only FVGs that currently have active chart drawings.
+    private readonly List<Fvg> _activeDrawnFvgs =
+        new List<Fvg>();
+
     // Maximum number of confirmed candles inspected per HTF.
     // This keeps startup reconstruction bounded and prevents
     // Calculate() from timing out on very large histories.
@@ -1304,6 +1308,8 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private void DeleteFvgDrawing(Fvg fvg)
     {
+        _activeDrawnFvgs.Remove(fvg);
+
         if (fvg.Rectangle != null)
         {
             Chart.RemoveObject(
@@ -1355,9 +1361,15 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
             DrawFvg(fvg);
 
-            // Keep unsuccessful drawing attempts queued for retry.
-            if (fvg.Rectangle == null)
+            if (fvg.Rectangle != null)
+            {
+                _activeDrawnFvgs.Add(fvg);
+            }
+            else
+            {
+                // Keep unsuccessful drawing attempts queued for retry.
                 _pendingFvgDrawings.Enqueue(fvg);
+            }
         }
     }
 
@@ -1461,7 +1473,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
         _lastDrawingUpdateChartBarTime = currentTime;
 
-        foreach (var fvg in _fvgs)
+        foreach (var fvg in _activeDrawnFvgs)
         {
             if (!fvg.Active)
                 continue;
