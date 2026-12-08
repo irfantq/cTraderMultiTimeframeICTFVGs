@@ -151,6 +151,11 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private const string DrawingPrefix = "MTF_ICT_FVG_";
 
+    // Unique identifier for this indicator instance.
+    // Prevents chart-object collisions between multiple copies.
+    private readonly string _instanceDrawingId =
+        Guid.NewGuid().ToString("N");
+
     private static readonly Color BullishFill =
         Color.FromArgb(80, Color.Green);
 
@@ -1545,6 +1550,8 @@ public partial class MultiTimeframeICTFVGs : Indicator
     {
         return
             DrawingPrefix +
+            _instanceDrawingId +
+            "_" +
             fvg.TimeframeName +
             "_" +
             fvg.FormationTime.Ticks +
