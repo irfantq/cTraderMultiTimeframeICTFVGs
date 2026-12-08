@@ -119,6 +119,11 @@ public partial class MarketStructureTrendMatrix : Indicator
     private TextBlock _dailyBiasValue;
     private TextBlock _fourHourBiasValue;
 
+    private bool? _lastMonthlyBiasDisplayed;
+    private bool? _lastWeeklyBiasDisplayed;
+    private bool? _lastDailyBiasDisplayed;
+    private bool? _lastFourHourBiasDisplayed;
+
 
     protected override void Initialize()
     {
@@ -873,19 +878,51 @@ public partial class MarketStructureTrendMatrix : Indicator
 
     private void UpdateBiasPanel()
     {
-        UpdateBiasValue(_monthlyBiasValue, _monthlyBias.IsBullish);
-        UpdateBiasValue(_weeklyBiasValue, _weeklyBias.IsBullish);
-        UpdateBiasValue(_dailyBiasValue, _dailyBias.IsBullish);
-        UpdateBiasValue(_fourHourBiasValue, _fourHourBias.IsBullish);
+        UpdateBiasValue(
+            _monthlyBiasValue,
+            _monthlyBias.IsBullish,
+            ref _lastMonthlyBiasDisplayed);
+
+        UpdateBiasValue(
+            _weeklyBiasValue,
+            _weeklyBias.IsBullish,
+            ref _lastWeeklyBiasDisplayed);
+
+        UpdateBiasValue(
+            _dailyBiasValue,
+            _dailyBias.IsBullish,
+            ref _lastDailyBiasDisplayed);
+
+        UpdateBiasValue(
+            _fourHourBiasValue,
+            _fourHourBias.IsBullish,
+            ref _lastFourHourBiasDisplayed);
     }
 
-    private void UpdateBiasValue(TextBlock textBlock, bool bullish)
+    private void UpdateBiasValue(
+        TextBlock textBlock,
+        bool bullish,
+        ref bool? lastDisplayedBias)
     {
-        textBlock.Text = bullish ? " Bullish ↑" : " Bearish ↓";
+        if (textBlock == null)
+            return;
+
+        // Skip UI updates when the Bias has not changed.
+        if (lastDisplayedBias.HasValue &&
+            lastDisplayedBias.Value == bullish)
+            return;
+
+        textBlock.Text = bullish
+            ? " Bullish ↑"
+            : " Bearish ↓";
+
         textBlock.ForegroundColor = bullish
             ? _bullColor
             : _bearColor;
+
         textBlock.FontWeight = FontWeight.Bold;
+
+        lastDisplayedBias = bullish;
     }
 
     private void MonthlyBarOpened(BarOpenedEventArgs args)
