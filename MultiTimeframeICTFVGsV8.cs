@@ -794,6 +794,9 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 loadedCount + 1,
                 lastClosedIndex);
 
+        // Remember where this history batch's new FVGs begin.
+        int firstNewFvgIndex = _fvgs.Count;
+
         for (int i = 0;
              i <= lastNewIndex;
              i++)
@@ -803,13 +806,29 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 i);
         }
 
+        // Older bars were inserted at the beginning of this series.
+        // Adjust existing FVG cursors so they still reference
+        // the same candles by time.
+        for (int i = 0; i < firstNewFvgIndex; i++)
+        {
+            Fvg existingFvg = _fvgs[i];
+
+            if (existingFvg.TimeframeName != timeframe.Name)
+                continue;
+
+            if (existingFvg.LastMitigationTimeframeIndex >= 0)
+            {
+                existingFvg.LastMitigationTimeframeIndex += loadedCount;
+            }
+        }
+
         // ------------------------------------------------------------
         // IMPORTANT:
         // Newly discovered older FVGs must be checked against the
         // historical candles that are now available.
         // ------------------------------------------------------------
 
-        ProcessHistoricalMitigation();
+        ProcessHistoricalMitigation(firstNewFvgIndex);
 
         UpdateLastProcessedIndex(
             timeframe,
@@ -1085,10 +1104,15 @@ public partial class MultiTimeframeICTFVGs : Indicator
         }
     }
 
-    private void ProcessHistoricalMitigation()
+    private void ProcessHistoricalMitigation(
+        int startFvgIndex = 0)
     {
-        foreach (var fvg in _fvgs)
+        for (int fvgIndex = startFvgIndex;
+             fvgIndex < _fvgs.Count;
+             fvgIndex++)
         {
+            Fvg fvg = _fvgs[fvgIndex];
+            
             if (!fvg.Active)
                 continue;
 
