@@ -183,6 +183,17 @@ public partial class MultiTimeframeICTFVGs : Indicator
     private int _lastH4Processed = -1;
     private int _lastH1Processed = -1;
 
+    // Last closed candle checked by the live mitigation engine.
+    private int _lastMonthlyMitigationClosedIndex = -1;
+    private int _lastWeeklyMitigationClosedIndex = -1;
+    private int _lastDailyMitigationClosedIndex = -1;
+    private int _lastH4MitigationClosedIndex = -1;
+    private int _lastH1MitigationClosedIndex = -1;
+
+    // Last chart-bar time used to update drawing coordinates.
+    private DateTime _lastDrawingUpdateChartBarTime =
+        DateTime.MinValue;
+
     private int _detectedFvgCount;
     private int _activeFvgCount;
 
@@ -1185,6 +1196,27 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private void ProcessNewFvgMitigation()
     {
+        int monthlyClosed = _monthly == null ? -1 : _monthly.Bars.Count - 2;
+
+        int weeklyClosed = _weekly == null ? -1 : _weekly.Bars.Count - 2;
+
+        int dailyClosed = _daily == null ? -1 : _daily.Bars.Count - 2;
+
+        int h4Closed = _h4 == null ? -1 : _h4.Bars.Count - 2;
+
+        int h1Closed = _h1 == null ? -1 : _h1.Bars.Count - 2;
+
+        bool hasNewClosedBar =
+            monthlyClosed > _lastMonthlyMitigationClosedIndex ||
+            weeklyClosed > _lastWeeklyMitigationClosedIndex ||
+            dailyClosed > _lastDailyMitigationClosedIndex ||
+            h4Closed > _lastH4MitigationClosedIndex ||
+            h1Closed > _lastH1MitigationClosedIndex;
+
+        if (!hasNewClosedBar)
+            return;
+
+            
         foreach (var fvg in _fvgs)
         {
             if (!fvg.Active)
@@ -1249,6 +1281,14 @@ public partial class MultiTimeframeICTFVGs : Indicator
                     latestClosedIndex;
             }
         }
+
+
+        _lastMonthlyMitigationClosedIndex = monthlyClosed;
+        _lastWeeklyMitigationClosedIndex = weeklyClosed;
+        _lastDailyMitigationClosedIndex = dailyClosed;
+        _lastH4MitigationClosedIndex = h4Closed;
+        _lastH1MitigationClosedIndex = h1Closed;
+
     }
 
     private void DeleteFvgDrawing(Fvg fvg)
@@ -1392,8 +1432,12 @@ public partial class MultiTimeframeICTFVGs : Indicator
         if (Bars.Count == 0)
             return;
 
-        DateTime currentTime =
-            Bars.OpenTimes[Bars.Count - 1];
+        DateTime currentTime = Bars.OpenTimes[Bars.Count - 1];
+
+        if (currentTime == _lastDrawingUpdateChartBarTime)
+            return;
+
+        _lastDrawingUpdateChartBarTime = currentTime;
 
         foreach (var fvg in _fvgs)
         {
