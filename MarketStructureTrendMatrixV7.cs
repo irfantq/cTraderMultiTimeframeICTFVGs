@@ -475,17 +475,14 @@ public partial class MarketStructureTrendMatrix : Indicator
 
     private void DrawAtrTrailingStop(int index)
     {
-        string lineName = GetObjectName("ATR_STOP_LINE_" + index);
-
         if (!ShowStop)
         {
-            Chart.RemoveObject(lineName);
-
             BiasClose[index] = double.NaN;
             BiasStop[index] = double.NaN;
-
             return;
         }
+
+        string lineName = GetObjectName("ATR_STOP_LINE_" + index);
 
         double stop = _atrTrailingStopHistory[index];
         double close = Bars.ClosePrices[index];
@@ -612,13 +609,9 @@ public partial class MarketStructureTrendMatrix : Indicator
 
         if (!ShowTargets)
         {
-            Chart.RemoveObject(GetObjectName("ACTIVE_TARGET"));
-            ClearTargetHistory();
-
             _activeTargetHistory[index] = double.NaN;
             _targetEntryPriceHistory[index] = double.NaN;
             _targetTrendStartHistory[index] = double.NaN;
-
             return;
         }
 
