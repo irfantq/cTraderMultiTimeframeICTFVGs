@@ -1023,6 +1023,8 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 highA,
                 true);
 
+            fvg.LastMitigationTimeframeIndex = candleCIndex;
+
             _fvgs.Add(fvg);
             _pendingFvgDrawings.Enqueue(fvg);
             _detectedFvgCount++;
@@ -1044,6 +1046,8 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 lowA,
                 highC,
                 false);
+
+            fvg.LastMitigationTimeframeIndex = candleCIndex;
 
             _fvgs.Add(fvg);
             _pendingFvgDrawings.Enqueue(fvg);
@@ -1252,17 +1256,6 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
             int startIndex =
                 fvg.LastMitigationTimeframeIndex + 1;
-
-            int firstEligibleIndex =
-                FindFirstTimeframeBarAfter(
-                    fvgBars,
-                    fvg.ConfirmationTime);
-
-            if (firstEligibleIndex < 0)
-                continue;
-
-            if (startIndex < firstEligibleIndex)
-                startIndex = firstEligibleIndex;
 
             if (startIndex > latestClosedIndex)
                 continue;
