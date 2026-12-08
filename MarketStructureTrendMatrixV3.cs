@@ -105,14 +105,17 @@ public partial class MarketStructureTrendMatrix : Indicator
     private Bars _monthlyBars;
     private Bars _weeklyBars;
     private Bars _dailyBars;
+    private Bars _fourHourBars;
 
     private MarketStructureBias _monthlyBias;
     private MarketStructureBias _weeklyBias;
     private MarketStructureBias _dailyBias;
+    private MarketStructureBias _fourHourBias;
 
     private TextBlock _monthlyBiasValue;
     private TextBlock _weeklyBiasValue;
     private TextBlock _dailyBiasValue;
+    private TextBlock _fourHourBiasValue;
 
 
     protected override void Initialize()
@@ -134,24 +137,40 @@ public partial class MarketStructureTrendMatrix : Indicator
         _targetHitPriceHistory = CreateDataSeries();
         _targetPercentageHistory = CreateDataSeries();
 
-        _monthlyBars = MarketData.GetBars(TimeFrame.Monthly, SymbolName);
-        _weeklyBars = MarketData.GetBars(TimeFrame.Weekly, SymbolName);
-        _dailyBars = MarketData.GetBars(TimeFrame.Daily, SymbolName);
+        // Reuse the chart's Bars when its timeframe matches.
+        _monthlyBars = Bars.TimeFrame == TimeFrame.Monthly
+            ? Bars
+            : MarketData.GetBars(TimeFrame.Monthly, SymbolName);
 
+        _weeklyBars = Bars.TimeFrame == TimeFrame.Weekly
+            ? Bars
+            : MarketData.GetBars(TimeFrame.Weekly, SymbolName);
+
+        _dailyBars = Bars.TimeFrame == TimeFrame.Daily
+            ? Bars
+            : MarketData.GetBars(TimeFrame.Daily, SymbolName);
+
+        _fourHourBars = Bars.TimeFrame == TimeFrame.Hour4
+            ? Bars
+            : MarketData.GetBars(TimeFrame.Hour4, SymbolName);
+
+        // Create independent Market Structure calculations.
         _monthlyBias = new MarketStructureBias(_monthlyBars, MsLen);
         _weeklyBias = new MarketStructureBias(_weeklyBars, MsLen);
         _dailyBias = new MarketStructureBias(_dailyBars, MsLen);
+        _fourHourBias = new MarketStructureBias(_fourHourBars, MsLen);
 
-        // Calculate using completed candles only.
+        // Process completed candles only.
         _monthlyBias.ProcessClosedBars();
         _weeklyBias.ProcessClosedBars();
         _dailyBias.ProcessClosedBars();
+        _fourHourBias.ProcessClosedBars();
 
-        // Update when a new higher-timeframe candle opens.
-        // The candle that just closed is then processed.
+        // Subscribe to new timeframe candles.
         _monthlyBars.BarOpened += MonthlyBarOpened;
         _weeklyBars.BarOpened += WeeklyBarOpened;
         _dailyBars.BarOpened += DailyBarOpened;
+        _fourHourBars.BarOpened += FourHourBarOpened;
 
         CreateBiasPanel();
         UpdateBiasPanel();
@@ -755,6 +774,7 @@ public partial class MarketStructureTrendMatrix : Indicator
         _biasPanel.AddChild(CreateBiasRow("Monthly Bias:", out _monthlyBiasValue));
         _biasPanel.AddChild(CreateBiasRow("Weekly Bias:", out _weeklyBiasValue));
         _biasPanel.AddChild(CreateBiasRow("Daily Bias:", out _dailyBiasValue));
+        _biasPanel.AddChild(CreateBiasRow("4 Hours Bias:", out _fourHourBiasValue));
 
         Chart.AddControl(_biasPanel);
     }
@@ -794,6 +814,7 @@ public partial class MarketStructureTrendMatrix : Indicator
         UpdateBiasValue(_monthlyBiasValue, _monthlyBias.IsBullish);
         UpdateBiasValue(_weeklyBiasValue, _weeklyBias.IsBullish);
         UpdateBiasValue(_dailyBiasValue, _dailyBias.IsBullish);
+        UpdateBiasValue(_fourHourBiasValue, _fourHourBias.IsBullish);
     }
 
     private void UpdateBiasValue(TextBlock textBlock, bool bullish)
@@ -823,11 +844,18 @@ public partial class MarketStructureTrendMatrix : Indicator
         UpdateBiasPanel();
     }
 
+    private void FourHourBarOpened(BarOpenedEventArgs args)
+    {
+        _fourHourBias.ProcessClosedBars();
+        UpdateBiasPanel();
+    }    
+
     protected override void OnDestroy()
     {
         _monthlyBars.BarOpened -= MonthlyBarOpened;
         _weeklyBars.BarOpened -= WeeklyBarOpened;
         _dailyBars.BarOpened -= DailyBarOpened;
+        _fourHourBars.BarOpened -= FourHourBarOpened;
 
         if (_biasPanel != null)
             Chart.RemoveControl(_biasPanel);
