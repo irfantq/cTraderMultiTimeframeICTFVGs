@@ -172,6 +172,12 @@ public partial class MarketStructureTrendMatrix : Indicator
         _dailyBars.BarOpened += DailyBarOpened;
         _fourHourBars.BarOpened += FourHourBarOpened;
 
+        // Subscribe to history-loaded events
+        _monthlyBars.HistoryLoaded += TimeframeHistoryLoaded;
+        _weeklyBars.HistoryLoaded += TimeframeHistoryLoaded;
+        _dailyBars.HistoryLoaded += TimeframeHistoryLoaded;
+        _fourHourBars.HistoryLoaded += TimeframeHistoryLoaded;
+
         CreateBiasPanel();
         UpdateBiasPanel();
     }
@@ -850,12 +856,61 @@ public partial class MarketStructureTrendMatrix : Indicator
         UpdateBiasPanel();
     }    
 
+    private void TimeframeHistoryLoaded(
+        BarsHistoryLoadedEventArgs args)
+    {
+        if (args?.Bars == null || args.Count <= 0)
+            return;
+
+        Bars loadedBars = args.Bars;
+
+        if (ReferenceEquals(loadedBars, _monthlyBars))
+        {
+            _monthlyBias = new MarketStructureBias(
+                _monthlyBars, MsLen);
+
+            _monthlyBias.ProcessClosedBars();
+        }
+        else if (ReferenceEquals(loadedBars, _weeklyBars))
+        {
+            _weeklyBias = new MarketStructureBias(
+                _weeklyBars, MsLen);
+
+            _weeklyBias.ProcessClosedBars();
+        }
+        else if (ReferenceEquals(loadedBars, _dailyBars))
+        {
+            _dailyBias = new MarketStructureBias(
+                _dailyBars, MsLen);
+
+            _dailyBias.ProcessClosedBars();
+        }
+        else if (ReferenceEquals(loadedBars, _fourHourBars))
+        {
+            _fourHourBias = new MarketStructureBias(
+                _fourHourBars, MsLen);
+
+            _fourHourBias.ProcessClosedBars();
+        }
+        else
+        {
+            return;
+        }
+
+        UpdateBiasPanel();
+    }
+
     protected override void OnDestroy()
     {
         _monthlyBars.BarOpened -= MonthlyBarOpened;
         _weeklyBars.BarOpened -= WeeklyBarOpened;
         _dailyBars.BarOpened -= DailyBarOpened;
         _fourHourBars.BarOpened -= FourHourBarOpened;
+
+        _monthlyBars.HistoryLoaded -= TimeframeHistoryLoaded;
+        _weeklyBars.HistoryLoaded -= TimeframeHistoryLoaded;
+        _dailyBars.HistoryLoaded -= TimeframeHistoryLoaded;
+        _fourHourBars.HistoryLoaded -= TimeframeHistoryLoaded;
 
         if (_biasPanel != null)
             Chart.RemoveControl(_biasPanel);
