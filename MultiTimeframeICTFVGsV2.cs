@@ -50,9 +50,9 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
         public bool Active { get; set; }
 
-        // Index of the most recently processed
-        // closed candle on the CURRENT chart timeframe.
-        public int LastMitigationChartIndex { get; set; }
+        // Index of the most recently processed closed candle
+        // on this FVG's own timeframe.
+        public int LastMitigationTimeframeIndex { get; set; } = -1;
 
         // ------------------------------------------------------------ 
         // STEP 2 - CHART OBJECTS 
@@ -1057,57 +1057,61 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private void ProcessHistoricalMitigation()
     {
-        int lastClosedChartIndex = Bars.Count - 2;
-
-        if (lastClosedChartIndex < 0)
-            return;
-
         foreach (var fvg in _fvgs)
         {
             if (!fvg.Active)
                 continue;
 
+            TimeframeData timeframe =
+                GetTimeframeData(fvg.TimeframeName);
+
+            if (timeframe == null)
+                continue;
+
+            Bars fvgBars = timeframe.Bars;
+
+            int lastClosedIndex = fvgBars.Count - 2;
+
+            if (lastClosedIndex < 0)
+                continue;
+
             int startIndex =
-                FindFirstChartBarAtOrAfter(
+                FindFirstTimeframeBarAfter(
+                    fvgBars,
                     fvg.ConfirmationTime);
 
-            if (startIndex < 0)
-                continue;
+            if (startIndex < 0 ||
+                startIndex > lastClosedIndex)
+            {
+                fvg.LastMitigationTimeframeIndex =
+                    lastClosedIndex;
 
-            if (startIndex > lastClosedChartIndex)
                 continue;
+            }
 
             for (int i = startIndex;
-                 i <= lastClosedChartIndex;
+                 i <= lastClosedIndex;
                  i++)
             {
-                double open = Bars.OpenPrices[i];
-
-                double close = Bars.ClosePrices[i];
-
-                double high = Bars.HighPrices[i];
-
-                double low = Bars.LowPrices[i];
-
-                if (!IsMitigated(
+                if (IsMitigated(
                         fvg,
-                        open,
-                        close,
-                        high,
-                        low))
-                    continue;
+                        fvgBars.OpenPrices[i],
+                        fvgBars.ClosePrices[i],
+                        fvgBars.HighPrices[i],
+                        fvgBars.LowPrices[i]))
+                {
+                    fvg.Active = false;
 
-                fvg.Active = false;
+                    fvg.LastMitigationTimeframeIndex = i;
 
-                fvg.LastMitigationChartIndex = i;
-
-                break;
+                    break;
+                }
             }
 
             if (fvg.Active)
             {
-                fvg.LastMitigationChartIndex =
-                    lastClosedChartIndex;
+                fvg.LastMitigationTimeframeIndex =
+                    lastClosedIndex;
             }
         }
     }
@@ -1159,52 +1163,59 @@ public partial class MultiTimeframeICTFVGs : Indicator
         }
     }
 
-    private int FindFirstChartBarAtOrAfter(
+    private int FindFirstTimeframeBarAfter(
+        Bars bars,
         DateTime time)
     {
         int low = 0;
-        int high = Bars.Count - 1;
+        int high = bars.Count - 1;
 
         while (low <= high)
         {
-            int middle =
-                low + ((high - low) / 2);
+            int middle = low + ((high - low) / 2);
 
-            if (Bars.OpenTimes[middle] < time)
-            {
+            if (bars.OpenTimes[middle] <= time)
                 low = middle + 1;
-            }
             else
-            {
                 high = middle - 1;
-            }
         }
 
-        return low < Bars.Count
-            ? low
-            : -1;
+        return low < bars.Count ? low : -1;
     }
 
     private void ProcessNewFvgMitigation()
     {
-        int latestClosedIndex =
-            Bars.Count - 2;
-
-        if (latestClosedIndex < 0)
-            return;
-
-        int startIndex = 0;
-
         foreach (var fvg in _fvgs)
         {
             if (!fvg.Active)
                 continue;
 
-            startIndex =
-                fvg.LastMitigationChartIndex + 1;
+            TimeframeData timeframe =
+                GetTimeframeData(fvg.TimeframeName);
 
-            if (startIndex < 0)
-                startIndex = 0;
+            if (timeframe == null)
+                continue;
+
+            Bars fvgBars = timeframe.Bars;
+
+            int latestClosedIndex = fvgBars.Count - 2;
+
+            if (latestClosedIndex < 0)
+                continue;
+
+            int startIndex =
+                fvg.LastMitigationTimeframeIndex + 1;
+
+            int firstEligibleIndex =
+                FindFirstTimeframeBarAfter(
+                    fvgBars,
+                    fvg.ConfirmationTime);
+
+            if (firstEligibleIndex < 0)
+                continue;
+
+            if (startIndex < firstEligibleIndex)
+                startIndex = firstEligibleIndex;
 
             if (startIndex > latestClosedIndex)
                 continue;
@@ -1213,32 +1224,19 @@ public partial class MultiTimeframeICTFVGs : Indicator
                  index <= latestClosedIndex;
                  index++)
             {
-                if (Bars.OpenTimes[index] <
-                    fvg.ConfirmationTime)
+                if (!IsMitigated(
+                        fvg,
+                        fvgBars.OpenPrices[index],
+                        fvgBars.ClosePrices[index],
+                        fvgBars.HighPrices[index],
+                        fvgBars.LowPrices[index]))
                 {
                     continue;
                 }
 
-                double open = Bars.OpenPrices[index];
-
-                double close = Bars.ClosePrices[index];
-
-                double high = Bars.HighPrices[index];
-
-                double low = Bars.LowPrices[index];
-
-                if (!IsMitigated(
-                        fvg,
-                        open,
-                        close,
-                        high,
-                        low))
-                    continue;
-
                 fvg.Active = false;
 
-                fvg.LastMitigationChartIndex =
-                    index;
+                fvg.LastMitigationTimeframeIndex = index;
 
                 DeleteFvgDrawing(fvg);
 
@@ -1247,7 +1245,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
             if (fvg.Active)
             {
-                fvg.LastMitigationChartIndex =
+                fvg.LastMitigationTimeframeIndex =
                     latestClosedIndex;
             }
         }
