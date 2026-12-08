@@ -1644,15 +1644,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private int CountActiveFvgs()
     {
-        int count = 0;
-
-        foreach (var fvg in _fvgs)
-        {
-            if (fvg.Active)
-                count++;
-        }
-
-        return count;
+        return _activeFvgs.Count;
     }
 
     // ============================================================
