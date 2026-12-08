@@ -74,6 +74,8 @@ public partial class MarketStructureTrendMatrix : Indicator
     // Last completed candle processed
     private int _lastProcessedClosedIndex = -1;
 
+    private bool _mainHistoryRebuildPending;
+
     // Internal event and state series for later stages
     private IndicatorDataSeries _bullishChochBars;
     private IndicatorDataSeries _bearishChochBars;
@@ -178,12 +180,66 @@ public partial class MarketStructureTrendMatrix : Indicator
         _dailyBars.HistoryLoaded += TimeframeHistoryLoaded;
         _fourHourBars.HistoryLoaded += TimeframeHistoryLoaded;
 
+        Bars.HistoryLoaded += ChartHistoryLoaded;
+
         CreateBiasPanel();
         UpdateBiasPanel();
     }
 
+    private void ResetMainCalculationState()
+    {
+        _pivotHigh = double.NaN;
+        _pivotLow = double.NaN;
+        _previousPivotHigh = double.NaN;
+        _previousPivotLow = double.NaN;
+
+        _pivotHighIndex = -1;
+        _pivotLowIndex = -1;
+
+        _direction = false;
+        _lastProcessedClosedIndex = -1;
+
+        _activeAtrTrailingStop = double.NaN;
+
+        _activeEntryPrice = double.NaN;
+        _activeTarget = double.NaN;
+        _activeTrendStartIndex = -1;
+
+        foreach (string objectName in _ownedChartObjectNames)
+            Chart.RemoveObject(objectName);
+
+        _ownedChartObjectNames.Clear();
+        _targetHistoryObjectNames.Clear();
+
+        for (int i = 0; i < Bars.Count; i++)
+        {
+            _bullishChochBars[i] = 0;
+            _bearishChochBars[i] = 0;
+            _directionHistory[i] = 0;
+
+            _atrTrailingStopHistory[i] = double.NaN;
+
+            _activeTargetHistory[i] = double.NaN;
+            _targetEntryPriceHistory[i] = double.NaN;
+            _targetTrendStartHistory[i] = double.NaN;
+
+            _targetHitBars[i] = 0;
+            _targetHitPriceHistory[i] = double.NaN;
+            _targetPercentageHistory[i] = double.NaN;
+
+            BiasClose[i] = double.NaN;
+            BiasStop[i] = double.NaN;
+        }
+    }
+
     public override void Calculate(int index)
     {
+        if (_mainHistoryRebuildPending)
+        {
+            ResetMainCalculationState();
+            _mainHistoryRebuildPending = false;
+        }
+
         // The current last bar is still forming.
         // Process only the previously completed bar.
         int closedIndex = index == Bars.Count - 1
@@ -856,6 +912,16 @@ public partial class MarketStructureTrendMatrix : Indicator
         UpdateBiasPanel();
     }    
 
+    private void ChartHistoryLoaded(BarsHistoryLoadedEventArgs args)
+    {
+        if (args?.Bars == null ||
+            !ReferenceEquals(args.Bars, Bars) ||
+            args.Count <= 0)
+            return;
+
+        _mainHistoryRebuildPending = true;
+    }
+
     private void TimeframeHistoryLoaded(
         BarsHistoryLoadedEventArgs args)
     {
@@ -911,6 +977,8 @@ public partial class MarketStructureTrendMatrix : Indicator
         _weeklyBars.HistoryLoaded -= TimeframeHistoryLoaded;
         _dailyBars.HistoryLoaded -= TimeframeHistoryLoaded;
         _fourHourBars.HistoryLoaded -= TimeframeHistoryLoaded;
+
+        Bars.HistoryLoaded -= ChartHistoryLoaded;
 
         if (_biasPanel != null)
             Chart.RemoveControl(_biasPanel);
