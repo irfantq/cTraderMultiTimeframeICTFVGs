@@ -118,6 +118,10 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private readonly List<Fvg> _fvgs = new List<Fvg>();
 
+    // Contains only FVGs that have not yet been mitigated.
+    private readonly List<Fvg> _activeFvgs =
+        new List<Fvg>();
+
     // FVGs waiting for their initial chart drawings.
     private readonly Queue<Fvg> _pendingFvgDrawings =
         new Queue<Fvg>();
@@ -1045,6 +1049,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
             fvg.LastMitigationTimeframeIndex = candleCIndex;
 
             _fvgs.Add(fvg);
+            _activeFvgs.Add(fvg);
             _pendingFvgDrawings.Enqueue(fvg);
             _detectedFvgCount++;
 
@@ -1069,6 +1074,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
             fvg.LastMitigationTimeframeIndex = candleCIndex;
 
             _fvgs.Add(fvg);
+            _activeFvgs.Add(fvg);
             _pendingFvgDrawings.Enqueue(fvg);
             _detectedFvgCount++;
 
@@ -1112,7 +1118,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
              fvgIndex++)
         {
             Fvg fvg = _fvgs[fvgIndex];
-            
+
             if (!fvg.Active)
                 continue;
 
@@ -1155,6 +1161,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
                         fvgBars.LowPrices[i]))
                 {
                     fvg.Active = false;
+                    _activeFvgs.Remove(fvg);
 
                     fvg.LastMitigationTimeframeIndex = i;
 
@@ -1260,8 +1267,12 @@ public partial class MultiTimeframeICTFVGs : Indicator
             return;
 
             
-        foreach (var fvg in _fvgs)
+        for (int fvgIndex = _activeFvgs.Count - 1;
+             fvgIndex >= 0;
+             fvgIndex--)
         {
+            Fvg fvg = _activeFvgs[fvgIndex];
+            
             if (!fvg.Active)
                 continue;
 
@@ -1325,6 +1336,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private void DeleteFvgDrawing(Fvg fvg)
     {
+        _activeFvgs.Remove(fvg);
         _activeDrawnFvgs.Remove(fvg);
 
         if (fvg.Rectangle != null)
