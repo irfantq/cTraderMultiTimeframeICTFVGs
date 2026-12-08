@@ -118,6 +118,10 @@ public partial class MultiTimeframeICTFVGs : Indicator
 
     private readonly List<Fvg> _fvgs = new List<Fvg>();
 
+    // FVGs waiting for their initial chart drawings.
+    private readonly Queue<Fvg> _pendingFvgDrawings =
+        new Queue<Fvg>();
+
     // Maximum number of confirmed candles inspected per HTF.
     // This keeps startup reconstruction bounded and prevents
     // Calculate() from timing out on very large histories.
@@ -1016,6 +1020,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 true);
 
             _fvgs.Add(fvg);
+            _pendingFvgDrawings.Enqueue(fvg);
             _detectedFvgCount++;
 
             return;
@@ -1037,6 +1042,7 @@ public partial class MultiTimeframeICTFVGs : Indicator
                 false);
 
             _fvgs.Add(fvg);
+            _pendingFvgDrawings.Enqueue(fvg);
             _detectedFvgCount++;
 
             return;
@@ -1332,15 +1338,26 @@ public partial class MultiTimeframeICTFVGs : Indicator
         if (!_historyExpansionFinished)
             return;
 
-        foreach (var fvg in _fvgs)
+        int pendingCount = _pendingFvgDrawings.Count;
+
+        for (int i = 0; i < pendingCount; i++)
         {
+            Fvg fvg = _pendingFvgDrawings.Dequeue();
+
+            // Historical mitigation may have made this FVG inactive
+            // before the drawing stage.
             if (!fvg.Active)
                 continue;
 
+            // Already drawn.
             if (fvg.Rectangle != null)
                 continue;
 
             DrawFvg(fvg);
+
+            // Keep unsuccessful drawing attempts queued for retry.
+            if (fvg.Rectangle == null)
+                _pendingFvgDrawings.Enqueue(fvg);
         }
     }
 
