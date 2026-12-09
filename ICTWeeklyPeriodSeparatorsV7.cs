@@ -185,6 +185,8 @@ namespace cAlgo
 
         private int _lastLabelBarIndex = -1;
 
+        private int _lastLabelCalculationIndex = -1;
+
         private int _lastLiveSeparatorIndex = -1;
 
 
@@ -228,8 +230,13 @@ namespace cAlgo
 
         public override void Calculate(int index)
         {
-            if (Chart.LastVisibleBarIndex != _lastLabelBarIndex)
-                UpdateOpenPriceLabels();
+            if (IsLastBar && index != _lastLabelCalculationIndex)
+            {
+                _lastLabelCalculationIndex = index;
+
+                if (Chart.LastVisibleBarIndex != _lastLabelBarIndex)
+                    UpdateOpenPriceLabels();
+            }
 
             // The current live bar only needs its separator checks once.
             if (IsLastBar)
