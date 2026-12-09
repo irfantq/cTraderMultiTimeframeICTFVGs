@@ -79,12 +79,14 @@ namespace cAlgo
         // ---- Private fields ----
 
         private Color _textColor;
+        private string _objectName;
         private VerticalAlignment _vAlign;
         private HorizontalAlignment _hAlign;
 
         protected override void Initialize()
         {
             _textColor = Color.FromName(TextColorName);
+            _objectName = "ICT_CursorWeekday_" + Guid.NewGuid().ToString("N");
             SetAlignmentsFromPosition();
 
             Chart.MouseMove += Chart_MouseMove;
@@ -210,7 +212,7 @@ namespace cAlgo
             }
 
             var text = Chart.DrawStaticText(
-                "ict_cursor_weekday",
+                _objectName,
                 label,
                 _vAlign,
                 _hAlign,
@@ -229,7 +231,7 @@ namespace cAlgo
         protected override void OnDestroy()
         {
             Chart.MouseMove -= Chart_MouseMove;
-            Chart.RemoveObject("ict_cursor_weekday");
+            Chart.RemoveObject(_objectName);
         }
     }
 }
