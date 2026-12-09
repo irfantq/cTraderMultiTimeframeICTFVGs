@@ -183,6 +183,8 @@ namespace cAlgo
         private Color _ipda40Color;
         private Color _ipda60Color;
 
+        private int _lastLabelBarIndex = -1;
+
 
         // ===== INITIALIZE =====
 
@@ -212,6 +214,11 @@ namespace cAlgo
 
             UpdateIpdaRangeLines();
             UpdateOpenPriceLines();
+            UpdateOpenPriceLabels();
+
+            Chart.ScrollChanged += Chart_ScrollChanged;
+            Chart.ZoomChanged += Chart_ZoomChanged;
+            Chart.SizeChanged += Chart_SizeChanged;
 
         }
 
@@ -219,7 +226,8 @@ namespace cAlgo
 
         public override void Calculate(int index)
         {
-            UpdateOpenPriceLabels();
+            if (Chart.LastVisibleBarIndex != _lastLabelBarIndex)
+                UpdateOpenPriceLabels();
 
             // Need at least one previous bar to detect boundaries
             if (index == 0)
@@ -280,6 +288,10 @@ namespace cAlgo
 
         protected override void OnDestroy()
         {
+            Chart.ScrollChanged -= Chart_ScrollChanged;
+            Chart.ZoomChanged -= Chart_ZoomChanged;
+            Chart.SizeChanged -= Chart_SizeChanged;
+
             if (_dailyBars != null)
                 _dailyBars.BarOpened -= DailyBars_BarOpened;
 
@@ -288,6 +300,21 @@ namespace cAlgo
 
             if (_monthlyBars != null)
                 _monthlyBars.BarOpened -= MonthlyBars_BarOpened;
+        }
+
+        private void Chart_ScrollChanged(ChartScrollEventArgs args)
+        {
+            UpdateOpenPriceLabels();
+        }
+
+        private void Chart_ZoomChanged(ChartZoomEventArgs args)
+        {
+            UpdateOpenPriceLabels();
+        }
+
+        private void Chart_SizeChanged(ChartSizeEventArgs args)
+        {
+            UpdateOpenPriceLabels();
         }
 
         private void MonthlyBars_BarOpened(BarOpenedEventArgs args)
@@ -349,14 +376,15 @@ namespace cAlgo
 
         private void UpdateOpenPriceLabels()
         {
+            int rightBarIndex = Chart.LastVisibleBarIndex - RightLabelPadding;
+            _lastLabelBarIndex = Chart.LastVisibleBarIndex;
+
             if (!ShowOpenPriceLabels)
             {
                 Chart.RemoveObject(GetObjectName("currentWeekOpenLabel"));
                 Chart.RemoveObject(GetObjectName("currentMonthOpenLabel"));
                 return;
             }
-
-            int rightBarIndex = Chart.LastVisibleBarIndex - RightLabelPadding;
 
             if (rightBarIndex < 0 || rightBarIndex >= Bars.Count)
                 return;
