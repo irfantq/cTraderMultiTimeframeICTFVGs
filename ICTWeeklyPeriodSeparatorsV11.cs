@@ -210,6 +210,10 @@ namespace cAlgo
             // Subscribe to higher-timeframe bar events
             _monthlyBars.BarOpened += MonthlyBars_BarOpened;
             _weeklyBars.BarOpened += WeeklyBars_BarOpened;
+
+            _monthlyBars.Reloaded += HigherTimeframeBars_Reloaded;
+            _weeklyBars.Reloaded += HigherTimeframeBars_Reloaded;
+
             _dailyBars.BarOpened += DailyBars_BarOpened;
 
             _dailyBars.HistoryLoaded += DailyBars_HistoryChanged;
@@ -321,11 +325,17 @@ namespace cAlgo
             }
 
             if (_weeklyBars != null)
+            {
                 _weeklyBars.BarOpened -= WeeklyBars_BarOpened;
+                _weeklyBars.Reloaded -= HigherTimeframeBars_Reloaded;
+            }                
 
             if (_monthlyBars != null)
+            {
                 _monthlyBars.BarOpened -= MonthlyBars_BarOpened;
-                
+                _monthlyBars.Reloaded -= HigherTimeframeBars_Reloaded;
+            }                
+
         }
 
         private void Chart_ScrollChanged(ChartScrollEventArgs args)
@@ -367,6 +377,12 @@ namespace cAlgo
         private void DailyBars_HistoryChanged(BarsHistoryLoadedEventArgs args)
         {
             UpdateIpdaRangeLines();
+        }
+
+        private void HigherTimeframeBars_Reloaded(BarsHistoryLoadedEventArgs args)
+        {
+            UpdateOpenPriceLines();
+            UpdateOpenPriceLabels();
         }
 
         private void UpdateOpenPriceLines()
