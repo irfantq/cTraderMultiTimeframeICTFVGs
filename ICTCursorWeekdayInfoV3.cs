@@ -80,6 +80,8 @@ namespace cAlgo
 
         private Color _textColor;
         private string _objectName;
+        private TimeSpan _userTimeOffset;
+        private int _lastBarIndex = -1;
         private VerticalAlignment _vAlign;
         private HorizontalAlignment _hAlign;
 
@@ -88,6 +90,9 @@ namespace cAlgo
             _textColor = Color.FromName(TextColorName);
             _objectName = "ICT_CursorWeekday_" + Guid.NewGuid().ToString("N");
             SetAlignmentsFromPosition();
+
+            _userTimeOffset = Application.UserTimeOffset;
+            Application.UserTimeOffsetChanged += Application_UserTimeOffsetChanged;
 
             Chart.MouseMove += Chart_MouseMove;
         }
@@ -196,20 +201,27 @@ namespace cAlgo
                 return;
 
             // Bar open time in UTC (indicator timezone)
-            DateTime barOpenUtc = Bars.OpenTimes[index];
+            _lastBarIndex = index;
+            UpdateBarLabel(index);
+        }
 
-            // Convert to platform user time (same as cTrader UI)
-            var userOffset = Application.UserTimeOffset;
-            DateTime localTime = barOpenUtc + userOffset;
+        private void Application_UserTimeOffsetChanged(UserTimeOffsetChangedEventArgs args)
+        {
+            _userTimeOffset = args.UserTimeOffset;
+
+            if (_lastBarIndex >= 0 && _lastBarIndex < Bars.Count)
+                UpdateBarLabel(_lastBarIndex);
+        }
+
+        private void UpdateBarLabel(int index)
+        {
+            DateTime barOpenTime = Bars.OpenTimes[index] + _userTimeOffset;
 
             string formatPattern = BuildFormatPattern();
-            string label = localTime.ToString(formatPattern);
+            string label = barOpenTime.ToString(formatPattern);
 
-            // Force AM/PM to uppercase for 12-hour formats
             if (TimeFormat == TimeStyle.H12_HMS || TimeFormat == TimeStyle.H12_HM)
-            {
                 label = label.Replace(" am", " AM").Replace(" pm", " PM");
-            }
 
             var text = Chart.DrawStaticText(
                 _objectName,
@@ -220,7 +232,7 @@ namespace cAlgo
             );
 
             text.FontSize = FontSize;
-            text.IsBold   = Bold;
+            text.IsBold = Bold;
         }
 
         public override void Calculate(int index)
@@ -230,6 +242,7 @@ namespace cAlgo
 
         protected override void OnDestroy()
         {
+            Application.UserTimeOffsetChanged -= Application_UserTimeOffsetChanged;
             Chart.MouseMove -= Chart_MouseMove;
             Chart.RemoveObject(_objectName);
         }
