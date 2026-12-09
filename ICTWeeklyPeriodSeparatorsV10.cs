@@ -314,16 +314,18 @@ namespace cAlgo
             Chart.SizeChanged -= Chart_SizeChanged;
 
             if (_dailyBars != null)
+            {
                 _dailyBars.BarOpened -= DailyBars_BarOpened;
+                _dailyBars.HistoryLoaded -= DailyBars_HistoryChanged;
+                _dailyBars.Reloaded -= DailyBars_HistoryChanged;
+            }
 
             if (_weeklyBars != null)
                 _weeklyBars.BarOpened -= WeeklyBars_BarOpened;
 
             if (_monthlyBars != null)
                 _monthlyBars.BarOpened -= MonthlyBars_BarOpened;
-
-            _dailyBars.HistoryLoaded -= DailyBars_HistoryChanged;
-            _dailyBars.Reloaded -= DailyBars_HistoryChanged;
+                
         }
 
         private void Chart_ScrollChanged(ChartScrollEventArgs args)
