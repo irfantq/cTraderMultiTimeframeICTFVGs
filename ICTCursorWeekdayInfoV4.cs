@@ -3,6 +3,7 @@ using cAlgo.API;
 using cAlgo.API.Collections;
 using cAlgo.API.Indicators;
 using cAlgo.API.Internals;
+using System.Globalization;
 
 namespace cAlgo
 {
@@ -217,8 +218,17 @@ namespace cAlgo
         {
             DateTime barOpenTime = Bars.OpenTimes[index] + _userTimeOffset;
 
+            string open = Bars.OpenPrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
+            string close = Bars.ClosePrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
+            string high = Bars.HighPrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
+            string low = Bars.LowPrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
+
             string formatPattern = BuildFormatPattern();
-            string label = barOpenTime.ToString(formatPattern);
+            string label = "O: " + open +
+               " | C: " + close +
+               " | H: " + high +
+               " | L: " + low +
+               " | " + barOpenTime.ToString(formatPattern);
 
             if (TimeFormat == TimeStyle.H12_HMS || TimeFormat == TimeStyle.H12_HM)
                 label = label.Replace(" am", " AM").Replace(" pm", " PM");
