@@ -416,7 +416,11 @@ namespace cAlgo
             }
 
             if (rightBarIndex < 0 || rightBarIndex >= Bars.Count)
+            {
+                Chart.RemoveObject(GetObjectName("currentWeekOpenLabel"));
+                Chart.RemoveObject(GetObjectName("currentMonthOpenLabel"));
                 return;
+            }
 
             DateTime labelTime = Bars.OpenTimes[rightBarIndex];
 
