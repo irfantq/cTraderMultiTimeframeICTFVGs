@@ -9,8 +9,7 @@ namespace cAlgo
 {
     // Shows weekday + date + time for the bar under the mouse cursor.
     // Time is taken from Bars.OpenTimes[barIndex] (bar open) in UTC
-    // and converted to user time with Application.UserTimeOffset,
-    // so it matches cTrader's own bottom-left date/time.
+    // and converted to Pakistan Standard Time (UTC+5).
     [Indicator(IsOverlay = true,
         TimeZone = TimeZones.UTC,
         AccessRights = AccessRights.None)]
@@ -83,6 +82,7 @@ namespace cAlgo
         private string _objectName;
 
         private int _lastBarIndex = -1;
+        private bool _cursorOnBar;
         private VerticalAlignment _vAlign;
         private HorizontalAlignment _hAlign;
 
@@ -93,6 +93,10 @@ namespace cAlgo
             SetAlignmentsFromPosition();
 
             Chart.MouseMove += Chart_MouseMove;
+            Chart.MouseLeave += Chart_MouseLeave;
+            Bars.BarOpened += Bars_BarOpened;
+
+            UpdateLatestBarLabel();
         }
 
         private void SetAlignmentsFromPosition()
@@ -188,22 +192,49 @@ namespace cAlgo
         {
             double barIndexDouble = e.BarIndex;
 
-            int index;
-
             if (double.IsNaN(barIndexDouble))
             {
-                index = Bars.Count - 2;
+                _cursorOnBar = false;
+                UpdateLatestBarLabel();
+                return;
             }
-            else
-            {
-                index = (int)barIndexDouble;
 
-                if (index < 0 || index >= Bars.Count)
-                    index = Bars.Count - 2;
-            }
+            int index = (int)barIndexDouble;
 
             if (index < 0 || index >= Bars.Count)
+            {
+                _cursorOnBar = false;
+                UpdateLatestBarLabel();
                 return;
+            }
+
+            _cursorOnBar = true;
+
+            if (index == _lastBarIndex)
+                return;
+
+            _lastBarIndex = index;
+            UpdateBarLabel(index);
+        }
+
+        private void Chart_MouseLeave(ChartMouseEventArgs e)
+        {
+            _cursorOnBar = false;
+            UpdateLatestBarLabel();
+        }
+
+        private void Bars_BarOpened(BarOpenedEventArgs e)
+        {
+            if (!_cursorOnBar)
+                UpdateLatestBarLabel();
+        }
+
+        private void UpdateLatestBarLabel()
+        {
+            if (Bars.Count == 0)
+                return;
+
+            int index = Bars.Count - 1;
 
             if (index == _lastBarIndex)
                 return;
@@ -251,6 +282,9 @@ namespace cAlgo
         protected override void OnDestroy()
         {
             Chart.MouseMove -= Chart_MouseMove;
+            Chart.MouseLeave -= Chart_MouseLeave;
+            Bars.BarOpened -= Bars_BarOpened;
+
             Chart.RemoveObject(_objectName);
         }
     }
