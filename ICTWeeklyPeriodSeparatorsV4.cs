@@ -211,6 +211,7 @@ namespace cAlgo
             _ipda60Color = Color.FromName(Ipda60ColorName);
 
             UpdateIpdaRangeLines();
+            UpdateOpenPriceLines();
 
         }
 
@@ -218,7 +219,6 @@ namespace cAlgo
 
         public override void Calculate(int index)
         {
-            UpdateOpenPriceLines();
             UpdateOpenPriceLabels();
 
             // Need at least one previous bar to detect boundaries
