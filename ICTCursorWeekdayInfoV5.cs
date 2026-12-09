@@ -81,7 +81,7 @@ namespace cAlgo
 
         private Color _textColor;
         private string _objectName;
-        private TimeSpan _userTimeOffset;
+
         private int _lastBarIndex = -1;
         private VerticalAlignment _vAlign;
         private HorizontalAlignment _hAlign;
@@ -91,9 +91,6 @@ namespace cAlgo
             _textColor = Color.FromName(TextColorName);
             _objectName = "ICT_CursorWeekday_" + Guid.NewGuid().ToString("N");
             SetAlignmentsFromPosition();
-
-            _userTimeOffset = Application.UserTimeOffset;
-            Application.UserTimeOffsetChanged += Application_UserTimeOffsetChanged;
 
             Chart.MouseMove += Chart_MouseMove;
         }
@@ -206,17 +203,9 @@ namespace cAlgo
             UpdateBarLabel(index);
         }
 
-        private void Application_UserTimeOffsetChanged(UserTimeOffsetChangedEventArgs args)
-        {
-            _userTimeOffset = args.UserTimeOffset;
-
-            if (_lastBarIndex >= 0 && _lastBarIndex < Bars.Count)
-                UpdateBarLabel(_lastBarIndex);
-        }
-
         private void UpdateBarLabel(int index)
         {
-            DateTime barOpenTime = Bars.OpenTimes[index] + _userTimeOffset;
+            DateTime barOpenTime = Bars.OpenTimes[index].AddHours(5);
 
             string open = Bars.OpenPrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
             string close = Bars.ClosePrices[index].ToString("F" + Symbol.Digits, CultureInfo.InvariantCulture);
@@ -252,7 +241,6 @@ namespace cAlgo
 
         protected override void OnDestroy()
         {
-            Application.UserTimeOffsetChanged -= Application_UserTimeOffsetChanged;
             Chart.MouseMove -= Chart_MouseMove;
             Chart.RemoveObject(_objectName);
         }
