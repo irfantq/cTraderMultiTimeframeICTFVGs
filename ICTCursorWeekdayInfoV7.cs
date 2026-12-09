@@ -186,19 +186,25 @@ namespace cAlgo
 
         private void Chart_MouseMove(ChartMouseEventArgs e)
         {
-            // BarIndex is a double; it can be NaN when off-chart.
             double barIndexDouble = e.BarIndex;
 
+            int index;
+
             if (double.IsNaN(barIndexDouble))
-                return;
+            {
+                index = Bars.Count - 2;
+            }
+            else
+            {
+                index = (int)barIndexDouble;
 
-            int index = (int)barIndexDouble;
+                if (index < 0 || index >= Bars.Count)
+                    index = Bars.Count - 2;
+            }
 
-            // If outside the available bars, bail out
             if (index < 0 || index >= Bars.Count)
                 return;
 
-            // Bar open time in UTC (indicator timezone)
             if (index == _lastBarIndex)
                 return;
 
