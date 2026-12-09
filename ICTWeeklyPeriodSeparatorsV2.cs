@@ -157,6 +157,12 @@ namespace cAlgo
 
         
         // ===== FIELDS =====
+        private readonly string _instanceId = Guid.NewGuid().ToString("N");
+
+        private string GetObjectName(string name)
+        {
+            return "ICTWPS_" + _instanceId + "_" + name;
+        }
 
         private Color _primaryColor;
         private Color _secondaryColor;
@@ -204,27 +210,6 @@ namespace cAlgo
             _ipda40Color = Color.FromName(Ipda40ColorName);
             _ipda60Color = Color.FromName(Ipda60ColorName);
 
-
-            // Clean any old lines from previous runs of this indicator
-            foreach (var obj in Chart.Objects)
-            {
-                if (string.IsNullOrEmpty(obj.Name))
-                    continue;
-
-                if (obj.Name.StartsWith("wkSep_", StringComparison.Ordinal) ||
-                    obj.Name.StartsWith("secSep_", StringComparison.Ordinal) ||
-                    obj.Name.StartsWith("monSep_", StringComparison.Ordinal) ||
-                    obj.Name == "currentWeekOpen" ||
-                    obj.Name == "currentMonthOpen" ||
-                    obj.Name == "currentWeekOpenLabel" ||
-                    obj.Name == "currentMonthOpenLabel" ||
-                    obj.Name == "ipda20Range" ||
-                    obj.Name == "ipda40Range" ||
-                    obj.Name == "ipda60Range")
-                {
-                    Chart.RemoveObject(obj.Name);
-                }
-            }
         }
 
         // ===== MAIN CALCULATION =====
@@ -248,7 +233,7 @@ namespace cAlgo
                 currentLocal.DayOfWeek == WeekStartDay &&
                 prevLocal.DayOfWeek != WeekStartDay)
             {
-                var name = "wkSep_" + index;
+                var name = GetObjectName("wkSep_" + index);
 
                 Chart.DrawVerticalLine(
                     name,
@@ -264,7 +249,7 @@ namespace cAlgo
                 currentLocal.DayOfWeek == SecondaryDayOfWeek &&
                 prevLocal.DayOfWeek   != SecondaryDayOfWeek)
             {
-                var name = "secSep_" + index;
+                var name = GetObjectName("secSep_" + index);
 
                 Chart.DrawVerticalLine(
                     name,
@@ -280,7 +265,7 @@ namespace cAlgo
             if (DrawMonthlyLines &&
                 currentLocal.Month != prevLocal.Month)
             {
-                var name = "monSep_" + index;
+                var name = GetObjectName("monSep_" + index);
 
                 Chart.DrawVerticalLine(
                     name,
@@ -332,7 +317,7 @@ namespace cAlgo
                 double weeklyOpen = _weeklyBars.OpenPrices.LastValue;
 
                 Chart.DrawHorizontalLine(
-                    "currentWeekOpen",
+                    GetObjectName("currentWeekOpen"),
                     weeklyOpen,
                     _weekOpenColor,
                     WeekOpenThickness,
@@ -345,7 +330,7 @@ namespace cAlgo
                 double monthlyOpen = _monthlyBars.OpenPrices.LastValue;
 
                 Chart.DrawHorizontalLine(
-                    "currentMonthOpen",
+                    GetObjectName("currentMonthOpen"),
                     monthlyOpen,
                     _monthOpenColor,
                     MonthOpenThickness,
@@ -355,18 +340,18 @@ namespace cAlgo
 
             // Handling Disabled Horizontal Lines Settings
             if (!DrawCurrentWeekOpen)
-                Chart.RemoveObject("currentWeekOpen");
+                Chart.RemoveObject(GetObjectName("currentWeekOpen"));
 
             if (!DrawCurrentMonthOpen)
-                Chart.RemoveObject("currentMonthOpen");
+                Chart.RemoveObject(GetObjectName("currentMonthOpen"));
         }
 
         private void UpdateOpenPriceLabels()
         {
             if (!ShowOpenPriceLabels)
             {
-                Chart.RemoveObject("currentWeekOpenLabel");
-                Chart.RemoveObject("currentMonthOpenLabel");
+                Chart.RemoveObject(GetObjectName("currentWeekOpenLabel"));
+                Chart.RemoveObject(GetObjectName("currentMonthOpenLabel"));
                 return;
             }
 
@@ -384,7 +369,7 @@ namespace cAlgo
                 double weeklyOpen = _weeklyBars.OpenPrices.LastValue;
 
                 var weekLabel = Chart.DrawText(
-                    "currentWeekOpenLabel",
+                    GetObjectName("currentWeekOpenLabel"),
                     "Current Week's Open Price",
                     labelTime,
                     weeklyOpen,
@@ -398,7 +383,7 @@ namespace cAlgo
             }
             else
             {
-                Chart.RemoveObject("currentWeekOpenLabel");
+                Chart.RemoveObject(GetObjectName("currentWeekOpenLabel"));
             }
 
             if (DrawCurrentMonthOpen &&
@@ -408,7 +393,7 @@ namespace cAlgo
                 double monthlyOpen = _monthlyBars.OpenPrices.LastValue;
 
                 var monthLabel = Chart.DrawText(
-                    "currentMonthOpenLabel",
+                    GetObjectName("currentMonthOpenLabel"),
                     "Current Month's Open Price",
                     labelTime,
                     monthlyOpen,
@@ -422,7 +407,7 @@ namespace cAlgo
             }
             else
             {
-                Chart.RemoveObject("currentMonthOpenLabel");
+                Chart.RemoveObject(GetObjectName("currentMonthOpenLabel"));
             }
         }
 
@@ -441,7 +426,7 @@ namespace cAlgo
                 DrawIpda20,
                 20,
                 lastCompletedIndex,
-                "ipda20Range",
+                GetObjectName("ipda20Range"),
                 _ipda20Color,
                 Ipda20Thickness,
                 Ipda20Style
@@ -451,7 +436,7 @@ namespace cAlgo
                 DrawIpda40,
                 40,
                 lastCompletedIndex,
-                "ipda40Range",
+                GetObjectName("ipda40Range"),
                 _ipda40Color,
                 Ipda40Thickness,
                 Ipda40Style
@@ -461,7 +446,7 @@ namespace cAlgo
                 DrawIpda60,
                 60,
                 lastCompletedIndex,
-                "ipda60Range",
+                GetObjectName("ipda60Range"),
                 _ipda60Color,
                 Ipda60Thickness,
                 Ipda60Style
