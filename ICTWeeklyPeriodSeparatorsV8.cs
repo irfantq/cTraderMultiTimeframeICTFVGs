@@ -212,6 +212,9 @@ namespace cAlgo
             _weeklyBars.BarOpened += WeeklyBars_BarOpened;
             _dailyBars.BarOpened += DailyBars_BarOpened;
 
+            _dailyBars.HistoryLoaded += DailyBars_HistoryChanged;
+            _dailyBars.Reloaded += DailyBars_HistoryChanged;
+
             _ipda20Color = Color.FromName(Ipda20ColorName);
             _ipda40Color = Color.FromName(Ipda40ColorName);
             _ipda60Color = Color.FromName(Ipda60ColorName);
@@ -318,6 +321,9 @@ namespace cAlgo
 
             if (_monthlyBars != null)
                 _monthlyBars.BarOpened -= MonthlyBars_BarOpened;
+
+            _dailyBars.HistoryLoaded -= DailyBars_HistoryChanged;
+            _dailyBars.Reloaded -= DailyBars_HistoryChanged;
         }
 
         private void Chart_ScrollChanged(ChartScrollEventArgs args)
@@ -353,6 +359,11 @@ namespace cAlgo
         {
             // A new daily candle has opened.
             // Recalculate the 20/40/60-day IPDA boundaries.
+            UpdateIpdaRangeLines();
+        }
+
+        private void DailyBars_HistoryChanged(BarsHistoryLoadedEventArgs args)
+        {
             UpdateIpdaRangeLines();
         }
 
