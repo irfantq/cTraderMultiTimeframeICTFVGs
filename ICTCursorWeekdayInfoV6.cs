@@ -199,6 +199,9 @@ namespace cAlgo
                 return;
 
             // Bar open time in UTC (indicator timezone)
+            if (index == _lastBarIndex)
+                return;
+
             _lastBarIndex = index;
             UpdateBarLabel(index);
         }
